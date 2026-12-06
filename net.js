@@ -16,7 +16,7 @@
   function snap(b,fromCache){return {id:'x',exists:!!b,data:()=>b||undefined,metadata:{fromCache:!!fromCache,hasPendingWrites:false}}}
 
   function makeRoom(code){
-    const r={code,seen:0,timer:null,reconnect:null,role:null,peer:null,conns:[],conn:null,last:null,listeners:[],err:null,pending:null,tries:0,closed:false};
+    const r={code,status:{},seen:0,timer:null,reconnect:null,role:null,peer:null,conns:[],conn:null,last:null,listeners:[],err:null,pending:null,tries:0,closed:false};
     r.emit=fromCache=>{const s=snap(r.last,fromCache);r.listeners.forEach(f=>{try{f(s)}catch(e){}})};
     r.accept=b=>{if(!b||verOf(b)<=verOf(r.last))return false;r.last=b;remember(code,b);return true};
     r.broadcast=(b,except)=>{r.conns.forEach(c=>{if(c!==except&&c.open){try{c.send(b)}catch(e){}}})};
@@ -28,6 +28,7 @@
         c.on('data',d=>{if(!d)return;
           if(d.hello){const hv=+d.v||0,mv=verOf(r.last);
             if(r.last&&hv<mv){try{c.send(r.last)}catch(e){}}else if(hv>mv){try{c.send({want:1})}catch(e){}}else{try{c.send({pong:1})}catch(e){}}return}
+          if(d.st){d.st._rx=Date.now();r.status[d.st.seat]=d.st;r.broadcast(d,c);return}
           if(d.ping||d.pong||d.want)return;
           if(r.accept(d)){r.broadcast(d,c);r.emit(false)}else if(r.last&&verOf(d)<verOf(r.last)){try{c.send(r.last)}catch(e){}}});
         c.on('close',()=>{r.conns=r.conns.filter(x=>x!==c)});c.on('error',()=>{});
@@ -44,6 +45,7 @@
         c.on('open',()=>{if(c!==r.conn)return;r.tries=0;r.seen=Date.now();try{c.send({hello:1,v:verOf(r.last)})}catch(e){}if(r.pending){try{c.send(r.pending)}catch(e){}r.pending=null}});
         c.on('data',d=>{if(c!==r.conn||!d)return;r.seen=Date.now();
           if(d.pong)return;
+          if(d.st){d.st._rx=Date.now();r.status[d.st.seat]=d.st;return}
           if(d.hello){const hv=+d.v||0,mv=verOf(r.last);if(r.last&&hv<mv){try{c.send(r.last)}catch(e){}}else if(hv>mv){try{c.send({hello:1,v:mv})}catch(e){}}return}
           if(d.want){if(r.last)try{c.send(r.last)}catch(e){}return}
           if(r.accept(d))r.emit(false);else if(r.last&&verOf(d)<verOf(r.last)){try{c.send(r.last)}catch(e){}}});
@@ -83,6 +85,10 @@
   const wakeAll=()=>{Object.values(rooms).forEach(r=>{try{r.wake()}catch(e){}})};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeAll()});
   window.addEventListener('online',wakeAll);window.addEventListener('focus',wakeAll);window.addEventListener('pageshow',wakeAll);
+  /* Pantallas: cada teléfono cuenta qué tiene a la vista (no es parte de la partida). */
+  window.peerStatus={send(code,st){const r=rooms[code];if(!r)return;st._rx=Date.now();r.status[st.seat]=st;const m={st};
+      if(r.role==='host')r.broadcast(m);else if(r.conn&&r.conn.open){try{r.conn.send(m)}catch(e){}}},
+    get(code){const r=rooms[code];return r?r.status:{}}};
   window.makePeerDB=function(){
     return {doc(path){const code=String(path).split('/')[1]||'';
       return {
