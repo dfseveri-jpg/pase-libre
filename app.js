@@ -69,6 +69,7 @@ function join(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'')
    e=>{clearTimeout(tm);toast(T(['Se cortó la conexión con la partida. Volvé a entrar con el código.','Соединение с игрой прервалось. Войдите снова по коду.','Lost connection to the game. Join again with the code.']))})}
   catch(e){clearTimeout(tm);toast(noDb())}}
 function remote(ns){const old=S,wasMine=!!(old&&old.code===ns.code&&isMine()),first=!old||old.code!==ns.code;S=ns;
+  if(first){try{localStorage.setItem('paselibre_last_online',ns.code)}catch(e){}}
   if(first){SEAT=null;try{const v=localStorage.getItem(SEATKEY(S.code));if(v!=null&&(+v===-1||S.players[+v]))SEAT=+v}catch(e){}
     try{location.hash=S.code}catch(e){}closeCard();showGame();if(SEAT==null)return pickSeat();}
   view=cur().fast?'fast':'rat';
@@ -160,7 +161,7 @@ function judgeTrade(p,s,amt,side){const m=MK[s],r=[];let v='good';
   return {v,r}}
 
 /* =============== CABECERA E IDIOMA =============== */
-const VERSION='v1.2';
+const VERSION='v1.3';
 function renderHeader(){document.documentElement.lang=LANGS[LI];const h1=document.querySelector('header h1');if(h1&&!h1.querySelector('small'))h1.insertAdjacentHTML('beforeend',' <small style="font-size:13px;opacity:.7;color:#fff">'+VERSION+'</small>');
   $('hsub').textContent=T(['Salí de la rueda, cumplí tu sueño y aprendé a manejar tus números para el futuro que viene.','Выйдите из крысиных бегов, исполните мечту и научитесь управлять деньгами для будущего.','Get out of the rat race, fulfill your dream and learn to manage your numbers for the future ahead.']);
   $('bNew').textContent=T(['Nueva partida','Новая игра','New game']);$('bEnd').textContent=T(['Terminar y ver resumen','Завершить и итоги','End and see summary']);
@@ -217,6 +218,7 @@ $('setup').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.id==='bStart'){buildState();start();handoff();return}
   if(b.id==='bOnline'){createOnline();return}
   if(b.id==='bJoin'){join($('jCode').value);return}
+  if(b.id==='bResOn'){join(b.dataset.code);return}
   if(b.id==='bRes'){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(s){S=s;sel=S.turn;start()}}});
 $('setup').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='jCode')join(e.target.value)});
 function makePlayer(d,i,cfg){
@@ -248,7 +250,8 @@ function wipe(clearLocal){if(UNSUB){try{UNSUB()}catch(e){}UNSUB=null}
 function showSetup(){closeCard();$('game').classList.remove('on');$('setup').style.display='block';if(!draft.length)draft=[newDraft(0),newDraft(1),newDraft(2)];renderSetup()}
 function confirmBox(msg,yes){card({c:'#5a5f66',kind:T(['Confirmar','Подтвердить','Confirm']),title:msg,acts:[{l:T(['Sí','Да','Yes']),cls:'bad',f:()=>{closeCard();yes()}},{l:T(['Cancelar','Отмена','Cancel']),cls:'sec',f:closeCard}]})}
 function resumeBox(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-  const el=$('resumeBox');if(el)el.innerHTML=s&&!s.over&&!s.online?`<button class="sec" id="bRes">${T(['Seguir la partida guardada','Продолжить сохранённую игру','Resume saved game'])}</button>`:''}
+  let oc=null;try{oc=localStorage.getItem('paselibre_last_online')}catch(e){}
+  const el=$('resumeBox');if(el)el.innerHTML=(oc?`<button class="gold" id="bResOn" data-code="${esc(oc)}">${T(['Volver a la partida online {0}','Вернуться в онлайн-игру {0}','Back to online game {0}'],esc(oc))}</button>`:'')+(s&&!s.over&&!s.online?`<button class="sec" id="bRes">${T(['Seguir la partida guardada','Продолжить сохранённую игру','Resume saved game'])}</button>`:'')}
 
 /* =============== TABLERO =============== */
 const PIPS={1:[5],2:[3,7],3:[3,5,7],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
