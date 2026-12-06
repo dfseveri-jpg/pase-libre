@@ -161,10 +161,10 @@ function judgeTrade(p,s,amt,side){const m=MK[s],r=[];let v='good';
   return {v,r}}
 
 /* =============== CABECERA E IDIOMA =============== */
-const VERSION='v1.4';
+const VERSION='v1.4.1';
 function renderHeader(){document.documentElement.lang=LANGS[LI];const h1=document.querySelector('header h1');if(h1&&!h1.querySelector('small'))h1.insertAdjacentHTML('beforeend',' <small style="font-size:13px;opacity:.7;color:#fff">'+VERSION+'</small>');
   $('hsub').textContent=T(['Salí de la rueda, cumplí tu sueño y aprendé a manejar tus números para el futuro que viene.','Выйдите из крысиных бегов, исполните мечту и научитесь управлять деньгами для будущего.','Get out of the rat race, fulfill your dream and learn to manage your numbers for the future ahead.']);
-  $('bNew').textContent=T(['Nueva partida','Новая игра','New game']);$('bEnd').textContent=T(['Terminar y ver resumen','Завершить и итоги','End and see summary']);
+  $('bNew').textContent=T(['Nueva partida','Новая игра','New game']);$('bEnd').textContent=T(['Terminar y ver resumen','Завершить и итоги','End and see summary']);$('bClaude').textContent=T(['Para Claude','Для Claude','For Claude']);
   $('langs').innerHTML=LANGS.map((l,i)=>`<button data-lang="${i}" class="${i===LI?'on':''}" aria-pressed="${i===LI}" title="${['Español','Русский','English'][i]}">${LBL[i]}</button>`).join('')}
 function setLang(i){LI=i;try{localStorage.setItem('paselibre_lang',LANGS[i])}catch(e){}renderHeader();if(S&&$('game').classList.contains('on'))render();else renderSetup()}
 $('langs').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b)setLang(+b.dataset.lang)});
@@ -563,6 +563,26 @@ function summary(){
     ${p.real?`<div class="ment"><b>${T(['Tu vida real:','Ваша реальная жизнь:','Your real life:'])}</b> ${gap>0?T(['hoy te faltan <b>{0}</b> por mes de ingresos pasivos para cubrir tus gastos. Pasos: 1) anotá todos tus gastos un mes; 2) cancelá primero la deuda más cara; 3) invertí una parte fija de cada cobro; 4) creá un ingreso con lo que ya sabés hacer.','сегодня вам не хватает <b>{0}</b> пассивного дохода в месяц, чтобы покрыть расходы. Шаги: 1) месяц записывайте все расходы; 2) сначала погасите самый дорогой долг; 3) инвестируйте фиксированную часть каждой выплаты; 4) создайте доход из того, что уже умеете.','today you are <b>{0}</b> per month short of passive income to cover your expenses. Steps: 1) write down all your expenses for a month; 2) pay off the most expensive debt first; 3) invest a fixed part of every paycheck; 4) create income from what you already know how to do.'],fmt(gap)):T(['tus ingresos pasivos ya cubren tus gastos. ¡Ahora a por tu sueño!','пассивный доход уже покрывает расходы. Теперь — к мечте!','your passive income already covers your expenses. Now go for your dream!'])}</div>`:''}</div>`}).join('');
   card({c:'#13594e',kind:T(['Resumen','Итоги','Summary']),title:T(['Cómo le fue a cada uno','Как сыграл каждый','How everyone did']),body:rows+`<p class="note">${T(['Este juego enseña conceptos; no es asesoramiento financiero.','Игра учит понятиям; это не финансовая консультация.','This game teaches concepts; it is not financial advice.'])}</p>`,acts:[{l:T(['Nueva partida','Новая игра','New game']),cls:'gold',f:()=>{wipe(true);showSetup()}},{l:T(['Cerrar','Закрыть','Close']),cls:'sec',f:()=>{closeCard();render()}}]})}
 $('bEnd').onclick=()=>{if(S)summary()};
+/* =============== PARA CLAUDE: copia lo que ve este teléfono =============== */
+function claudeReport(){
+  const L0=x=>Array.isArray(x)?x[0]:x;const ov=$('ov').classList.contains('on');
+  const r=['PASE LIBRE '+VERSION+' · idioma '+LANGS[LI]+' · '+new Date().toLocaleTimeString()];
+  if(!S){r.push('Pantalla: inicio (armando la mesa), no hay partida abierta.');return r.join('\n')}
+  r.push((S.online?'Partida online '+S.code+' · este teléfono es: '+(SEAT==null?'(sin elegir)':SEAT===-1?'espectador':S.players[SEAT].name)+' · versión de datos '+(S.ver||0):'Partida local en este teléfono'));
+  r.push('Mes '+S.round+' · turno de '+cur().name+' · fase '+S.phase+(S.over?' · TERMINADA':'')+' · '+(isMine()?'le toca a este teléfono':'esperando a otro'));
+  r.push('Botones del centro: '+([...document.querySelectorAll('#hubb button')].map(b=>b.textContent+(b.disabled?' (bloqueado)':'')).join(' | ')||'ninguno'));
+  if(ov){const cx=$('cx');r.push('TARJETA ABIERTA: '+(cx.innerText||cx.textContent).replace(/\s+\n/g,'\n').trim().slice(0,900));
+    r.push('Botones de la tarjeta: '+[...cx.querySelectorAll('.acts button')].map(b=>b.textContent+(b.disabled?' (bloqueado)':'')).join(' | '))}
+  for(const p of S.players){const d=Object.entries(p.debts).filter(([k,v])=>v).map(([k,v])=>k+' '+fmt(v)).join(', ');
+    r.push('— '+p.name+' ('+L0(p.pn)+')'+(p.fast?' en Vía Libre':'')+' · casilla '+p.pos+' · efectivo '+fmt(p.cash)+' · ingresos '+fmt(income(p))+' · gastos '+fmt(expenses(p))+' · flujo '+fmt(flow(p))+' · ingreso por activos '+fmt(passive(p))+' · libertad '+freePct(p)+'%'
+      +' · activos: '+(p.assets.map(a=>L0(a.n)+' ('+fmt(a.cf)+'/mes)').join(', ')||'ninguno')+' · deudas: '+(d||'ninguna')+(p.loan?' · préstamo x'+p.loan:'')+(p.skip?' · pierde turnos '+p.skip:''))}
+  r.push('Historial: '+S.log.slice(0,6).map(L0).join(' / '));
+  return r.join('\n')}
+$('bClaude').onclick=()=>{const txt=claudeReport();
+  const ok=()=>toast(T(['Copiado. Pegalo en el chat con Claude.','Скопировано. Вставьте в чат с Claude.','Copied. Paste it in the chat with Claude.']));
+  try{navigator.clipboard.writeText(txt).then(ok,()=>showTxt(txt))}catch(e){showTxt(txt)}};
+function showTxt(txt){card({c:'#13594e',kind:'Claude',title:T(['Copiá este texto','Скопируйте этот текст','Copy this text']),body:`<textarea style="width:100%;height:50vh;font-size:12px" readonly>${esc(txt)}</textarea>`,acts:[{l:T(['Cerrar','Закрыть','Close']),cls:'gold',f:closeCard}]});setTimeout(()=>{const t=document.querySelector('#cx textarea');if(t){t.focus();t.select()}},50)}
+
 
 /* =============== CARTA (ventana) =============== */
 function card(o){CA=o.acts||[];$('cx').style.setProperty('--c',o.c||'#13594e');
