@@ -174,7 +174,7 @@ function judgeTrade(p,s,amt,side){const m=MK[s],r=[];let v='good';
   return {v,r}}
 
 /* =============== CABECERA E IDIOMA =============== */
-const VERSION='v1.7';
+const VERSION='v1.7.1';
 function renderHeader(){document.documentElement.lang=LANGS[LI];const h1=document.querySelector('header h1');if(h1&&!h1.querySelector('small'))h1.insertAdjacentHTML('beforeend',' <small style="font-size:13px;opacity:.7;color:#fff">'+VERSION+'</small>');
   $('hsub').textContent=T(['Salí de la rueda, cumplí tu sueño y aprendé a manejar tus números para el futuro que viene.','Выйдите из крысиных бегов, исполните мечту и научитесь управлять деньгами для будущего.','Get out of the rat race, fulfill your dream and learn to manage your numbers for the future ahead.']);
   $('bNew').textContent=T(['Nueva partida','Новая игра','New game']);$('bEnd').textContent=T(['Terminar y ver resumen','Завершить и итоги','End and see summary']);$('bClaude').textContent=T(['Para Claude','Для Claude','For Claude']);
@@ -587,7 +587,7 @@ $('bEnd').onclick=()=>{if(S)summary()};
 const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 async function streamAll(u8,ts){const st=new Blob([u8]).stream().pipeThrough(ts);return new Uint8Array(await new Response(st).arrayBuffer())}
-async function packState(){const raw=new TextEncoder().encode(JSON.stringify({ver:S.ver||0,state:JSON.stringify(S)}));
+async function packState(){const raw=new TextEncoder().encode(JSON.stringify({ver:S.ver||0,lt:1,state:JSON.stringify({...S,log:S.log.slice(0,6)})}));
   if(typeof CompressionStream==='function'){try{return 'z'+b64u(await streamAll(raw,new CompressionStream('deflate-raw')))}catch(e){}}
   return 'p'+b64u(raw)}
 async function unpackState(s){const k=s[0],u=unb64u(decodeURIComponent(s.slice(1)));
@@ -595,7 +595,7 @@ async function unpackState(s){const k=s[0],u=unb64u(decodeURIComponent(s.slice(1
 async function sendMove(auto){if(!S||!S.online)return;
   let url;try{url=location.href.split('#')[0]+'#'+S.code+'.'+await packState()}catch(e){return toast('Error: '+e.message)}
   const who=SEAT>=0&&S.players[SEAT]?S.players[SEAT].name:'';const other=S.players.filter(q=>q.id!==SEAT).map(q=>q.name).join(', ');
-  const txt=T(['🎲 Pase Libre: ya jugué ({0}, mes {1}). Tocá el link y seguís:','🎲 Pase Libre: я сходил(а) ({0}, месяц {1}). Нажми на ссылку и продолжай:','🎲 Pase Libre: I played ({0}, month {1}). Tap the link to continue:'],who,S.round)+'\n'+url;
+  const txt='🎲 '+url;
   if($('ov').classList.contains('on')&&auto)return;
   card({c:'#25d366',kind:'WhatsApp',title:auto?T(['A {0} no le llegó tu jugada','{0} не получил(а) твой ход','{0} did not get your move'],esc(other)):T(['Enviar mi jugada','Отправить мой ход','Send my move']),
     body:`<p>${T(['Tocá el botón verde: se abre WhatsApp, elegís a {0} y enviás. Cuando {0} abra el link, sigue la partida.','Нажми зелёную кнопку: откроется WhatsApp, выбери {0} и отправь. Когда {0} откроет ссылку, игра продолжится.','Tap the green button: WhatsApp opens, pick {0} and send. When {0} opens the link, the game continues.'],esc(other))}</p>`,
@@ -609,8 +609,10 @@ async function applyPacked(code,data){let body,ns;
   try{location.hash=code}catch(e){}
   if(!(S&&S.online&&S.code===code))join(code);
   if(v<=mine&&v<=lastVer){toast(T(['Ya tenías esta jugada (o una más nueva).','У вас уже есть этот ход (или новее).','You already had this move (or a newer one).']));return}
+  if(body.lt&&S&&S.code===code&&Array.isArray(S.log)){const top=JSON.stringify(S.log[0]);let i=ns.log.findIndex(e=>JSON.stringify(e)===top);
+    ns.log=(i>=0?ns.log.slice(0,i):ns.log).concat(S.log).slice(0,40)}
   closeCard();lastVer=v;remote(ns);
-  try{DB.doc('games/'+code).set({ver:v,state:body.state,at:Date.now()})}catch(e){}
+  try{DB.doc('games/'+code).set({ver:v,state:JSON.stringify(ns),at:Date.now()})}catch(e){}
   toast(T(['¡Listo! Partida al día.','Готово! Игра обновлена.','Done! Game is up to date.']))}
 /* Indicador de conexión con los demás */
 function netInfo(){if(!S||!S.online||!window.peerStatus)return null;const st=window.peerStatus.get(S.code),out=[];
