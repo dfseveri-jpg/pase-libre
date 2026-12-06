@@ -44,6 +44,7 @@
         c.on('open',()=>{if(c!==r.conn)return;r.tries=0;r.seen=Date.now();try{c.send({hello:1,v:verOf(r.last)})}catch(e){}if(r.pending){try{c.send(r.pending)}catch(e){}r.pending=null}});
         c.on('data',d=>{if(c!==r.conn||!d)return;r.seen=Date.now();
           if(d.pong)return;
+          if(d.hello){const hv=+d.v||0,mv=verOf(r.last);if(r.last&&hv<mv){try{c.send(r.last)}catch(e){}}else if(hv>mv){try{c.send({hello:1,v:mv})}catch(e){}}return}
           if(d.want){if(r.last)try{c.send(r.last)}catch(e){}return}
           if(r.accept(d))r.emit(false);else if(r.last&&verOf(d)<verOf(r.last)){try{c.send(r.last)}catch(e){}}});
         c.on('close',()=>{if(c===r.conn&&r.role==='client'&&!r.closed)setTimeout(connect,1500)});c.on('error',()=>{});
@@ -70,6 +71,7 @@
       }else if(r.role==='host'){
         if(r.peer&&r.peer.disconnected&&!r.peer.destroyed){try{r.peer.reconnect()}catch(e){}}
         r.conns=r.conns.filter(c=>c.open);
+        r.conns.forEach(c=>{try{c.send({hello:1,v:verOf(r.last)})}catch(e){}});
       }};
     r.wake=()=>{if(r.closed)return;
       if(r.role==='client'){r.seen=0;r.tick()}
