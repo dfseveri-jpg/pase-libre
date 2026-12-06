@@ -161,7 +161,7 @@ function judgeTrade(p,s,amt,side){const m=MK[s],r=[];let v='good';
   return {v,r}}
 
 /* =============== CABECERA E IDIOMA =============== */
-const VERSION='v1.3';
+const VERSION='v1.4';
 function renderHeader(){document.documentElement.lang=LANGS[LI];const h1=document.querySelector('header h1');if(h1&&!h1.querySelector('small'))h1.insertAdjacentHTML('beforeend',' <small style="font-size:13px;opacity:.7;color:#fff">'+VERSION+'</small>');
   $('hsub').textContent=T(['Salí de la rueda, cumplí tu sueño y aprendé a manejar tus números para el futuro que viene.','Выйдите из крысиных бегов, исполните мечту и научитесь управлять деньгами для будущего.','Get out of the rat race, fulfill your dream and learn to manage your numbers for the future ahead.']);
   $('bNew').textContent=T(['Nueva partida','Новая игра','New game']);$('bEnd').textContent=T(['Terminar y ver resumen','Завершить и итоги','End and see summary']);
@@ -577,4 +577,8 @@ renderHeader();showSetup();
   if(!DB&&typeof window.makePeerDB==='function'){DB=window.makePeerDB();NET='p2p'}
   if(!S)renderSetup();
   const h=(location.hash||'').slice(1).toUpperCase();if(DB&&!S&&/^[A-Z0-9]{4,8}$/.test(h))join(h)})();
+/* Si el link nuevo se abre en una pestaña que ya tenía el juego (pasa en iPhone), solo cambia el #código: entrar a esa partida. */
+function hashJoin(){const h=(location.hash||'').slice(1).toUpperCase();
+  if(DB&&/^[A-Z0-9]{4,8}$/.test(h)&&!(S&&S.online&&S.code===h)){closeCard();join(h)}}
+window.addEventListener('hashchange',hashJoin);window.addEventListener('pageshow',e=>{if(e.persisted)hashJoin()});
 }
