@@ -174,7 +174,7 @@ function judgeTrade(p,s,amt,side){const m=MK[s],r=[];let v='good';
   return {v,r}}
 
 /* =============== CABECERA E IDIOMA =============== */
-const VERSION='v1.6';
+const VERSION='v1.7';
 function renderHeader(){document.documentElement.lang=LANGS[LI];const h1=document.querySelector('header h1');if(h1&&!h1.querySelector('small'))h1.insertAdjacentHTML('beforeend',' <small style="font-size:13px;opacity:.7;color:#fff">'+VERSION+'</small>');
   $('hsub').textContent=T(['Salí de la rueda, cumplí tu sueño y aprendé a manejar tus números para el futuro que viene.','Выйдите из крысиных бегов, исполните мечту и научитесь управлять деньгами для будущего.','Get out of the rat race, fulfill your dream and learn to manage your numbers for the future ahead.']);
   $('bNew').textContent=T(['Nueva partida','Новая игра','New game']);$('bEnd').textContent=T(['Terminar y ver resumen','Завершить и итоги','End and see summary']);$('bClaude').textContent=T(['Para Claude','Для Claude','For Claude']);
@@ -294,14 +294,14 @@ function render(){
   $('tRat').className=view==='rat'?'':'off';$('tFast').className=view==='fast'?'':'off';
   $('legend').innerHTML=[...new Set(track)].map(k=>`<span><b style="--c:${SQ[k][2]}"></b>${esc(t(SQ[k][1]))}</span>`).join('');
   $('onl').innerHTML=S.online?`<div class="onlbar"><span>${T(['Partida online <b>{0}</b>','Онлайн-игра <b>{0}</b>','Online game <b>{0}</b>'],esc(S.code))} · ${SEAT!=null&&SEAT>=0&&S.players[SEAT]?T(['sos <b>{0}</b>','вы: <b>{0}</b>','you are <b>{0}</b>'],esc(S.players[SEAT].name)):T(['solo mirando','только смотрите','just watching'])}</span>
-    <span class="ob">${NET==='p2p'?`<button class="sec" data-o="link">${T(['Copiar link','Скопировать ссылку','Copy link'])}</button>`:''}<button class="sec" data-o="seat">${T(['Cambiar jugador','Сменить игрока','Switch player'])}</button><button class="sec" data-o="code">${T(['Copiar código','Скопировать код','Copy code'])}</button></span></div>`:'';
+    <span class="ob">${NET==='p2p'?`<button class="sec" data-o="link">${T(['Copiar link','Скопировать ссылку','Copy link'])}</button>`:''}<button class="sec" data-o="send">${T(['Enviar mi jugada','Отправить мой ход','Send my move'])}</button><button class="sec" data-o="seat">${T(['Cambiar jugador','Сменить игрока','Switch player'])}</button><button class="sec" data-o="code">${T(['Copiar código','Скопировать код','Copy code'])}</button></span></div>`:'';
   $('ptabs').innerHTML=S.players.map((q,i)=>`<button style="--c:${q.color}" class="${i===sel?'cur':''}" data-p="${i}">${esc(q.name)}${S.online&&i===SEAT?' ('+T(['vos','вы','you'])+')':''}${i===S.turn?' ●':''}</button>`).join('');
   $('vSheet').textContent=T(['Mi planilla','Моя таблица','My sheet']);$('vMk').textContent=T(['Bolsa y cripto','Биржа и крипта','Stocks & crypto']);$('vBk').textContent=T(['Biblioteca','Библиотека','Library']);$('vLog').textContent=T(['Historial','История','History']);
   [['sheet','vSheet'],['mk','vMk'],['bk','vBk'],['log','vLog']].forEach(([k,id])=>$(id).className=tab===k?'':'off');
   renderPanel()}
 function hubButtons(p){
   if(S.over)return `<button class="gold" data-a="sum">${T(['Ver resumen','Итоги','See summary'])}</button>`;
-  if(!isMine())return `<div class="sub">${T(['Esperando a {0}…','Ждём: {0}…','Waiting for {0}…'],esc(p.name))}</div>${S.log[0]?`<div class="sub last">${esc(L(S.log[0]))}</div>`:''}`;
+  if(!isMine())return `<div id="netst" class="netst">${netHtml()}</div><div class="sub">${T(['Esperando a {0}…','Ждём: {0}…','Waiting for {0}…'],esc(p.name))}</div>${S.log[0]?`<div class="sub last">${esc(L(S.log[0]))}</div>`:''}`;
   if(S.phase==='roll'){if(p.skip>0)return `<button class="gold" data-a="skip">${T(['Pierde turno ({0})','Пропуск хода ({0})','Loses turn ({0})'],p.skip)}</button>`;
     return p.charity>0?`<button class="gold" data-a="r1">${T(['1 dado','1 кубик','1 die'])}</button><button class="gold" data-a="r2">${T(['2 dados','2 кубика','2 dice'])}</button>`:`<button class="gold" data-a="r1">${T(['Tirar dado','Бросить кубик','Roll the die'])}</button>`}
   if(S.phase==='act')return ROLLING||$('ov').classList.contains('on')?`<button disabled>${T(['Resolviendo…','Решаем…','Resolving…'])}</button>`:`<button data-a="fix">${T(['Terminar jugada','Завершить ход','Finish move'])}</button>`;
@@ -312,7 +312,8 @@ $('board').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
   if(a==='skip'){const p=cur();p.skip--;log(()=>T(['{0} pierde el turno.','{0} пропускает ход.','{0} loses the turn.'],p.name));S.phase='end';nextTurn()}});
 $('tRat').onclick=()=>{view='rat';render()};$('tFast').onclick=()=>{view='fast';render()};
 $('ptabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){sel=+b.dataset.p;render()}});
-$('onl').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||!S)return;if(b.dataset.o==='seat')pickSeat();if(b.dataset.o==='code')copyCode();if(b.dataset.o==='link')copyLink()});
+document.addEventListener('click',e=>{const b=e.target.closest('#netst [data-o=send]');if(b)sendMove()});
+$('onl').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||!S)return;if(b.dataset.o==='seat')pickSeat();if(b.dataset.o==='code')copyCode();if(b.dataset.o==='link')copyLink();if(b.dataset.o==='send')sendMove()});
 $('vSheet').onclick=()=>{tab='sheet';render()};$('vMk').onclick=()=>{tab='mk';render()};$('vLog').onclick=()=>{tab='log';render()};$('vBk').onclick=()=>{tab='bk';render()};
 
 /* =============== PANEL: PLANILLA / BOLSA / LIBROS / HISTORIAL =============== */
@@ -565,7 +566,8 @@ function checkExit(p){if(p.fast||passive(p)<=expenses(p))return;
 function win(p,whyF){S.over=true;if(p){p.won=true;log(()=>T(['{0} {1}. ¡Ganó!','{0} {1}. Победа!','{0} {1}. Wins!'],p.name,whyF()))}else log(()=>T(['¡Todos salieron de la Rueda juntos!','Все вместе вышли из Крысиных бегов!','Everyone left the Rat Race together!']));save();render();
   card({c:'#f4b52c',kind:T(['¡Fin del juego!','Конец игры!','Game over!']),title:p?T(['¡Ganó {0}!','Победил(а) {0}!','{0} wins!'],p.name):T(['¡Ganaron todos!','Победили все!','Everyone wins!']),body:p?`<p>${esc(p.name)} ${esc(whyF())}.</p>`:`<p>${T(['Toda la familia logró que sus activos paguen sus gastos. Eso es jugar en equipo.','Вся семья добилась того, что активы оплачивают расходы. Вот это командная игра.','The whole family got their assets to pay their expenses. That is teamwork.'])}</p>`,acts:[{l:T(['Ver resumen','Итоги','See summary']),cls:'gold',f:summary}]})}
 function nextTurn(){if(S.phase!=='end'&&S.phase!=='roll')return;if(!isMine())return;S.turn=(S.turn+1)%S.players.length;
-  if(S.turn===0){S.round++;monthTick();const r=S.round;log(()=>T(['Empieza el mes {0}. La bolsa se movió.','Начинается месяц {0}. Биржа сдвинулась.','Month {0} begins. The market moved.'],r))}S.phase='roll';S.lastDice=null;save(true);handoff();render()}
+  if(S.turn===0){S.round++;monthTick();const r=S.round;log(()=>T(['Empieza el mes {0}. La bolsa se movió.','Начинается месяц {0}. Биржа сдвинулась.','Month {0} begins. The market moved.'],r))}S.phase='roll';S.lastDice=null;save(true);handoff();render();
+  if(S.online){const mv=S.ver;setTimeout(()=>{if(!S||!S.online||S.ver!==mv)return;const ni=netInfo();if(ni&&ni.some(n=>!n.ok||n.ver==null||n.ver<mv))sendMove(true)},8000)}}
 
 /* =============== RESUMEN =============== */
 function summary(){
@@ -580,6 +582,47 @@ function summary(){
     ${p.real?`<div class="ment"><b>${T(['Tu vida real:','Ваша реальная жизнь:','Your real life:'])}</b> ${gap>0?T(['hoy te faltan <b>{0}</b> por mes de ingresos por activos para cubrir tus gastos. Pasos: 1) anotá todos tus gastos un mes; 2) cancelá primero la deuda más cara; 3) invertí una parte fija de cada cobro; 4) creá un ingreso con lo que ya sabés hacer.','сегодня вам не хватает <b>{0}</b> пассивного дохода в месяц, чтобы покрыть расходы. Шаги: 1) месяц записывайте все расходы; 2) сначала погасите самый дорогой долг; 3) инвестируйте фиксированную часть каждой выплаты; 4) создайте доход из того, что уже умеете.','today you are <b>{0}</b> per month short of passive income to cover your expenses. Steps: 1) write down all your expenses for a month; 2) pay off the most expensive debt first; 3) invest a fixed part of every paycheck; 4) create income from what you already know how to do.'],fmt(gap)):T(['tus ingresos por activos ya cubren tus gastos. ¡Ahora a por tu sueño!','пассивный доход уже покрывает расходы. Теперь — к мечте!','your passive income already covers your expenses. Now go for your dream!'])}</div>`:''}</div>`}).join('');
   card({c:'#13594e',kind:T(['Resumen','Итоги','Summary']),title:T(['Cómo le fue a cada uno','Как сыграл каждый','How everyone did']),body:rows+`<p class="note">${T(['Este juego enseña conceptos; no es asesoramiento financiero.','Игра учит понятиям; это не финансовая консультация.','This game teaches concepts; it is not financial advice.'])}</p>`,acts:[{l:T(['Nueva partida','Новая игра','New game']),cls:'gold',f:()=>{wipe(true);showSetup()}},{l:T(['Cerrar','Закрыть','Close']),cls:'sec',f:()=>{closeCard();render()}}]})}
 $('bEnd').onclick=()=>{if(S)summary()};
+
+/* =============== ENVIAR LA JUGADA POR WHATSAPP (si la conexión falla) =============== */
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function streamAll(u8,ts){const st=new Blob([u8]).stream().pipeThrough(ts);return new Uint8Array(await new Response(st).arrayBuffer())}
+async function packState(){const raw=new TextEncoder().encode(JSON.stringify({ver:S.ver||0,state:JSON.stringify(S)}));
+  if(typeof CompressionStream==='function'){try{return 'z'+b64u(await streamAll(raw,new CompressionStream('deflate-raw')))}catch(e){}}
+  return 'p'+b64u(raw)}
+async function unpackState(s){const k=s[0],u=unb64u(decodeURIComponent(s.slice(1)));
+  const raw=k==='z'?await streamAll(u,new DecompressionStream('deflate-raw')):u;return JSON.parse(new TextDecoder().decode(raw))}
+async function sendMove(auto){if(!S||!S.online)return;
+  let url;try{url=location.href.split('#')[0]+'#'+S.code+'.'+await packState()}catch(e){return toast('Error: '+e.message)}
+  const who=SEAT>=0&&S.players[SEAT]?S.players[SEAT].name:'';const other=S.players.filter(q=>q.id!==SEAT).map(q=>q.name).join(', ');
+  const txt=T(['🎲 Pase Libre: ya jugué ({0}, mes {1}). Tocá el link y seguís:','🎲 Pase Libre: я сходил(а) ({0}, месяц {1}). Нажми на ссылку и продолжай:','🎲 Pase Libre: I played ({0}, month {1}). Tap the link to continue:'],who,S.round)+'\n'+url;
+  if($('ov').classList.contains('on')&&auto)return;
+  card({c:'#25d366',kind:'WhatsApp',title:auto?T(['A {0} no le llegó tu jugada','{0} не получил(а) твой ход','{0} did not get your move'],esc(other)):T(['Enviar mi jugada','Отправить мой ход','Send my move']),
+    body:`<p>${T(['Tocá el botón verde: se abre WhatsApp, elegís a {0} y enviás. Cuando {0} abra el link, sigue la partida.','Нажми зелёную кнопку: откроется WhatsApp, выбери {0} и отправь. Когда {0} откроет ссылку, игра продолжится.','Tap the green button: WhatsApp opens, pick {0} and send. When {0} opens the link, the game continues.'],esc(other))}</p>`,
+    acts:[{l:T(['📲 Enviar por WhatsApp','📲 Отправить в WhatsApp','📲 Send via WhatsApp']),cls:'gold',f:()=>{try{window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank')}catch(e){}closeCard()}},
+      {l:T(['Copiar link','Скопировать ссылку','Copy link']),cls:'sec',f:()=>{try{navigator.clipboard.writeText(txt).then(()=>toast(T(['Copiado','Скопировано','Copied'])),()=>showTxt(txt))}catch(e){showTxt(txt)}}},
+      {l:auto?T(['Ya le llegó','Уже дошло','It arrived']):T(['Cerrar','Закрыть','Close']),cls:'sec',f:closeCard}]})}
+async function applyPacked(code,data){let body,ns;
+  try{body=await unpackState(data);ns=JSON.parse(body.state)}catch(e){toast(T(['Ese link de jugada está incompleto. Pedí que te lo manden de nuevo.','Ссылка с ходом повреждена. Попросите прислать её снова.','That move link is incomplete. Ask for it again.']));if(!(S&&S.code===code))join(code);return}
+  if(!ns||ns.code!==code||!Array.isArray(ns.players)||!ns.cfg||!CUR[ns.cfg.cur])return;
+  const v=+body.ver||0,mine=S&&S.code===code?(S.ver||0):0;
+  try{location.hash=code}catch(e){}
+  if(!(S&&S.online&&S.code===code))join(code);
+  if(v<=mine&&v<=lastVer){toast(T(['Ya tenías esta jugada (o una más nueva).','У вас уже есть этот ход (или новее).','You already had this move (or a newer one).']));return}
+  closeCard();lastVer=v;remote(ns);
+  try{DB.doc('games/'+code).set({ver:v,state:body.state,at:Date.now()})}catch(e){}
+  toast(T(['¡Listo! Partida al día.','Готово! Игра обновлена.','Done! Game is up to date.']))}
+/* Indicador de conexión con los demás */
+function netInfo(){if(!S||!S.online||!window.peerStatus)return null;const st=window.peerStatus.get(S.code),out=[];
+  for(const q of S.players){if(q.id===SEAT)continue;const x=st[q.id];const age=x?Math.round((Date.now()-x._rx)/1000):null;
+    out.push({name:q.name,ok:x&&age<15,age,ver:x?x.ver:null})}
+  return out}
+function netHtml(){const ni=netInfo();if(!ni||!ni.length)return '';const my=S.ver||0;
+  return ni.map(n=>{if(!n.ok)return `<span class="net bad">🔴 ${T(['Sin conexión con {0}','Нет связи с {0}','No connection with {0}'],esc(n.name))}${n.age!=null?' ('+n.age+' s)':''} · <button class="sec mini" data-o="send">${T(['Enviar mi jugada','Отправить мой ход','Send my move'])}</button></span>`;
+    if(n.ver>my)return `<span class="net warn">🟡 ${T(['{0} va más adelantado/a: pedile que toque «Enviar mi jugada»','{0} впереди: попроси нажать «Отправить мой ход»','{0} is ahead: ask them to tap «Send my move»'],esc(n.name))}</span>`;
+    if(n.ver<my)return `<span class="net warn">🟡 ${T(['A {0} todavía no le llegó tu jugada','{0} ещё не получил(а) твой ход','{0} has not got your move yet'],esc(n.name))} · <button class="sec mini" data-o="send">${T(['Enviar mi jugada','Отправить мой ход','Send my move'])}</button></span>`;
+    return `<span class="net good">🟢 ${T(['Conectado con {0}','Связь с {0} есть','Connected with {0}'],esc(n.name))}</span>`}).join('')}
+setInterval(()=>{const el=$('netst');if(el&&S&&S.online){const h=netHtml();if(el.innerHTML!==h)el.innerHTML=h}},2000);
 /* =============== PARA CLAUDE: copia lo que ve este teléfono =============== */
 function myScreen(){const ov=$('ov').classList.contains('on'),cx=$('cx');
   return {seat:SEAT,name:SEAT>=0&&S.players[SEAT]?S.players[SEAT].name:'?',app:VERSION,lang:LANGS[LI],ver:S.ver||0,month:S.round,turn:cur().name,phase:S.phase,
@@ -601,6 +644,7 @@ function claudeReport(){
     r.push('— '+p.name+' ('+L0(p.pn)+')'+(p.fast?' en Vía Libre':'')+' · casilla '+p.pos+' · efectivo '+fmt(p.cash)+' · ingresos '+fmt(income(p))+' · gastos '+fmt(expenses(p))+' · flujo '+fmt(flow(p))+' · ingreso por activos '+fmt(passive(p))+' · libertad '+freePct(p)+'%'
       +' · activos: '+(p.assets.map(a=>L0(a.n)+' ('+fmt(a.cf)+'/mes)').join(', ')||'ninguno')+' · deudas: '+(d||'ninguna')+(p.loan?' · préstamo x'+p.loan:'')+(p.skip?' · pierde turnos '+p.skip:''))}
   r.push('Historial: '+S.log.slice(0,6).map(L0).join(' / '));
+  if(S.online){const ni=netInfo()||[];r.push('Conexión: '+(ni.map(n=>n.name+(n.ok?' conectado':' SIN conexión'+(n.age!=null?' hace '+n.age+' s':''))+(n.ver!=null?' (datos '+n.ver+')':'')).join(', ')||'?')+' · este teléfono datos '+(S.ver||0))}
   if(S.online&&window.peerStatus){const st=window.peerStatus.get(S.code);
     for(const k in st){const x=st[k];if(+k===SEAT)continue;const age=Math.round((Date.now()-x._rx)/1000);
       r.push('PANTALLA DE '+x.name+' (hace '+age+' s, '+x.app+', '+x.lang+', versión de datos '+x.ver+(x.ver!==(S.ver||0)?' ⚠ distinta a la de este teléfono ('+(S.ver||0)+')':'')+'): mes '+x.month+' · turno de '+x.turn+' · fase '+x.phase+' · pestaña '+x.tab+' · centro: '+x.hubTxt+' · botones: '+x.hub+(x.card?' · TARJETA: '+x.card.replace(/\n/g,' / ')+' · botones de la tarjeta: '+x.cardBtns:' · sin tarjeta abierta'))}
@@ -624,9 +668,12 @@ renderHeader();showSetup();
 (async()=>{try{DB=window.claude&&typeof window.claude.use==='function'?await window.claude.use('db'):null}catch(e){DB=null}
   if(!DB&&typeof window.makePeerDB==='function'){DB=window.makePeerDB();NET='p2p'}
   if(!S)renderSetup();
-  const h=(location.hash||'').slice(1).toUpperCase();if(DB&&!S&&/^[A-Z0-9]{4,8}$/.test(h))join(h)})();
+  if(!S)hashJoin()})();
 /* Si el link nuevo se abre en una pestaña que ya tenía el juego (pasa en iPhone), solo cambia el #código: entrar a esa partida. */
-function hashJoin(){const h=(location.hash||'').slice(1).toUpperCase();
-  if(DB&&/^[A-Z0-9]{4,8}$/.test(h)&&!(S&&S.online&&S.code===h)){closeCard();join(h)}}
+function hashJoin(){const raw=(location.hash||'').slice(1),dot=raw.indexOf('.');
+  const h=(dot<0?raw:raw.slice(0,dot)).toUpperCase(),data=dot<0?'':raw.slice(dot+1);
+  if(!DB||!/^[A-Z0-9]{4,8}$/.test(h))return;
+  if(data){applyPacked(h,data);return}
+  if(!(S&&S.online&&S.code===h)){closeCard();join(h)}}
 window.addEventListener('hashchange',hashJoin);window.addEventListener('pageshow',e=>{if(e.persisted)hashJoin()});
 }
