@@ -145,6 +145,19 @@ const GUS=[
 {n:['Comida a domicilio toda la semana','Доставка еды всю неделю','Takeout food all week'],c:180},
 {n:['Ropa en rebajas que no necesitabas','Одежда на распродаже, которая была не нужна',"Sale clothes you didn't need"],c:220},
 {n:['{coche} nuevo "porque el viejo hace ruido"','Новая машина, «потому что старая шумит»','A new car "because the old one makes noise"'],c:28000,cu:{m:420,d:28000},big:1}];
+
+/* Gustitos de pareja: {0} = quien compra, {1} = la otra persona. "dani" = solo si el regalo es para alguien que se llama Daniel. */
+const LOVE=[
+{n:['Pañales para el bebé de {0} y {1} 👶','Подгузники для малыша {0} и {1} 👶','Diapers for {0} and {1}\'s baby 👶'],c:60},
+{n:['Flores para {1}, sin ningún motivo','Цветы для {1}, просто так','Flowers for {1}, for no reason'],c:40},
+{n:['Pasaje de avión para ir a ver a {1}','Билет на самолёт, чтобы увидеть {1}','A plane ticket to go see {1}'],c:350,m:{r:2}},
+{n:['Chocolates rusos para {1}','Русский шоколад для {1}','Russian chocolates for {1}'],c:30},
+{n:['Jamón ibérico para compartir con {1}','Хамон, чтобы разделить с {1}','Iberian ham to share with {1}'],c:120},
+{n:['Perfume de regalo para {1}','Духи в подарок для {1}','A perfume as a gift for {1}'],c:90},
+{n:['Funda nueva para la moto de agua de {1}','Новый чехол для гидроцикла {1}','A new cover for {1}\'s jet ski'],c:180,dani:1},
+{n:['Chaleco salvavidas con estilo para que {1} ande en moto de agua','Стильный спасательный жилет, чтобы {1} катался на гидроцикле','A stylish life jacket so {1} can ride the jet ski'],c:120,dani:1},
+{n:['Herramienta nueva para el trabajo de climatización de {1}','Новый инструмент для работы {1} с кондиционерами','A new tool for {1}\'s air-conditioning work'],c:150,dani:1},
+{n:['Gafas de sol para {1} y su moto de agua','Солнечные очки для {1} и его гидроцикла','Sunglasses for {1} and the jet ski'],c:90,dani:1}];
 const VIDA=[
 {t:['Nace un hijo o una hija.','Рождается сын или дочь.','A son or daughter is born.'],kid:1,m:{r:1,t:-1},q:['¿Qué valor te gustaría enseñarle primero?','Какой ценности вы бы научили ребёнка в первую очередь?','What value would you teach them first?']},
 {t:['Tu mejor amigo te pide 1.000 prestados.','Лучший друг просит в долг 1 000.','Your best friend asks to borrow 1,000.'],ch:[{l:['Le presto','Даю в долг','I lend it'],cash:-1000,m:{r:1}},{l:['No le presto','Не даю','I say no'],m:{r:-1}}],q:['¿Le prestarías {guita} a un amigo? ¿Hasta cuánto?','Вы бы одолжили деньги другу? Сколько максимум?','Would you lend money to a friend? Up to how much?']},
