@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pase Libre</title>
+<meta name="description" content="Juego de cash flow online en español, ruso e inglés">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido, de mesa familiar, con humor; un mentor que enseña sin sermonear
+   IDEA: tablero de paño verde + la planilla financiera de papel, como en el juego de mesa
+   PICTURE: el tablero con el dado en el centro, y la planilla con sus cuatro cajas
+   COLOUR and TYPE: paño verde profundo, moneda dorada, coral para golpes; Baloo 2 + Nunito
+   LAYOUT: cinta de cotizaciones arriba; tablero a la izquierda, planilla/bolsa a la derecha */
+:root{color-scheme:light dark;--bg:light-dark(#eef3ef,#0b1a17);--ink:light-dark(#142420,#e8f1ec);--mut:light-dark(#4f6660,#9fb6ae);--card:light-dark(#ffffff,#13292a);--line:light-dark(#cfdcd6,#24423f);--soft:light-dark(#f1f6f3,#0f2220);--felt:#13594e;--felt2:#0e463d;--gold:#f4b52c;--coral:#e8574a;--leaf:light-dark(#1f8a4c,#4fc47f);--red:light-dark(#c8382b,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:12px;border:0;padding:8px 16px;font-weight:800;cursor:pointer;background:var(--felt);color:#fff}
+button.sec{background:transparent;color:var(--ink);border:2px solid var(--line)}button.gold{background:var(--gold);color:#2a1d00}button.bad{background:var(--coral)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 10px;width:100%}
+.pos{color:var(--leaf)}.neg{color:var(--red)}.note{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:12px;padding:12px max(4vw,14px);background:var(--felt2);color:#fff;flex-wrap:wrap}
+header h1{font-size:30px;color:var(--gold)}header p{margin:0;opacity:.85;font-size:15px;flex:1 1 220px}
+header .hb{display:flex;gap:8px;flex-wrap:wrap}header .hb button{background:rgba(255,255,255,.12);min-height:40px;font-size:14px}
+#ticker{display:none;overflow:hidden;background:#082e28;color:#d9efe7;font-size:14px;white-space:nowrap;border-bottom:2px solid #0e463d}
+#ticker.on{display:block}#ticker div{display:inline-block;padding:7px 0;animation:tk 70s linear infinite}#ticker span{margin:0 16px}
+@keyframes tk{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+</style>
+<header><h1>Pase Libre</h1><p id="hsub"></p>
+<div class="hb"><span id="langs" class="lg"></span><button id="bNew"></button><button id="bEnd"></button></div></header>
+<div id="ticker"></div>
+
+<style>
+#setup{max-width:1100px;margin:0 auto;padding:24px max(4vw,14px)}
+#setup h2{font-size:34px;margin-bottom:6px}.lead{color:var(--mut);margin:0 0 18px}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+label{display:block;font-weight:700;font-size:14px}label>span{display:block;margin-bottom:4px;color:var(--mut)}
+.pl{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;border-left:10px solid var(--c)}
+.plg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.real{display:none;margin-top:10px;padding:12px;border-radius:12px;background:var(--soft)}.real.on{display:block}
+.real .plg{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.chk{display:flex;align-items:center;gap:8px;font-weight:700;margin-top:8px}.chk input{width:22px;min-height:22px}
+.own{display:none;margin-top:8px}.own.on{display:grid}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+</style>
+<section id="setup"></section>
+
+<style>
+#game{display:none;max-width:1280px;margin:0 auto;padding:16px max(3vw,10px) 40px;gap:18px;grid-template-columns:minmax(0,580px) minmax(0,1fr)}
+#game.on{display:grid}
+@media(max-width:940px){#game{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{flex:1;min-height:40px;font-size:15px}.tabs button.off{background:transparent;color:var(--mut);border:2px solid var(--line)}
+#board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(7,minmax(0,1fr));aspect-ratio:1;gap:3px;padding:6px;border-radius:20px;background:var(--felt);box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 0 0 3px rgba(255,255,255,.08)}
+.sq{position:relative;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:clamp(9px,1.7vw,12px);line-height:1.05;text-align:center;color:#132;padding:2px;background:var(--b);box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.sq i{font-style:normal;font-family:"Baloo 2";font-size:clamp(13px,2.6vw,20px);line-height:1}
+.sq.paro{color:#fff}.sq.here{outline:3px solid #fff;outline-offset:-1px}
+.tok{position:absolute;bottom:2px;left:2px;right:2px;display:flex;flex-wrap:wrap;gap:2px;justify-content:center}
+.tok b{width:clamp(9px,2vw,14px);height:clamp(9px,2vw,14px);border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+#hub{grid-area:2/2/7/7;border-radius:14px;background:var(--felt2);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.2vw,10px);padding:clamp(6px,2vw,16px);text-align:center}
+#hub .who{font-family:"Baloo 2";font-size:clamp(18px,4vw,28px);line-height:1}#hub .sub{font-size:clamp(12px,2.2vw,14px);opacity:.85}
+.die{width:clamp(46px,10vw,68px);aspect-ratio:1;border-radius:22%;background:radial-gradient(circle at 30% 25%,#fff,#efe9dc 70%,#d9d0bd);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:16%;gap:4%;box-shadow:0 6px 0 #b9ae95,0 10px 14px rgba(0,0,0,.35),inset 0 -3px 4px rgba(0,0,0,.08)}
+.pip{border-radius:50%;background:radial-gradient(circle at 35% 35%,#3a3a3a,#000);align-self:center;justify-self:center;width:78%;aspect-ratio:1}
+.dice{display:flex;gap:10px;perspective:300px;min-height:clamp(52px,11vw,78px);align-items:center}
+.rolling .die{animation:tumble .18s linear infinite}.landed .die{animation:land .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tumble{0%{transform:translateY(-8px) rotateX(0) rotateZ(0)}50%{transform:translateY(-16px) rotateX(180deg) rotateZ(90deg)}100%{transform:translateY(-8px) rotateX(360deg) rotateZ(180deg)}}
+@keyframes land{0%{transform:translateY(-14px) rotate(25deg) scale(1.08)}60%{transform:translateY(2px) rotate(-6deg)}100%{transform:none}}
+.free{width:100%;max-width:260px}.bar{height:12px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}.bar>span{display:block;height:100%;background:var(--gold);transition:width .6s}
+.hubb{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.hubb button{min-height:42px;padding:6px 12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:13px;color:var(--mut)}.legend span{display:flex;align-items:center;gap:5px}.legend b{width:14px;height:14px;border-radius:4px;background:var(--c)}
+</style>
+<section id="game">
+<div>
+<div class="tabs"><button id="tRat"></button><button id="tFast" class="off"></button></div>
+<div id="board"></div>
+<div class="legend" id="legend"></div>
+</div>
+
+<style>
+.side{display:flex;flex-direction:column;gap:12px}
+.ptabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.ptabs button{flex:none;min-height:40px;font-size:14px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-bottom:5px solid var(--c)}
+.ptabs button.cur{background:var(--c);color:#fff;border-color:var(--c)}
+.vtabs{display:flex;gap:6px}.vtabs button{flex:1;min-height:40px;font-size:14px}.vtabs button.off{background:transparent;color:var(--mut);border:2px solid var(--line)}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px}
+.panel h3{font-size:24px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.panel h3 small{font-family:Nunito;font-size:14px;color:var(--mut);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--soft);border-radius:12px;padding:7px 9px}.kpi span{display:block;font-size:13px;color:var(--mut);font-weight:700}.kpi b{font:800 clamp(16px,2.2vw,20px)/1.1 "Baloo 2";white-space:nowrap}
+.fs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}.fs.one{grid-template-columns:minmax(0,1fr)}
+.box{border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.box>h4{margin:0;padding:6px 10px;font:800 15px "Baloo 2";color:#fff;display:flex;justify-content:space-between;gap:6px}
+.box.I>h4{background:#1f8a4c}.box.G>h4{background:#c8513f}.box.A>h4{background:#2f6fb8}.box.P>h4{background:#7a4bb8}
+.ln{display:flex;justify-content:space-between;gap:6px;padding:4px 10px;font-size:14px;border-bottom:1px solid var(--line)}.ln:last-child{border:0}
+.ln span:last-child{white-space:nowrap;font-weight:700}.ln.e{color:var(--mut)}
+.ln button{min-height:28px;padding:2px 8px;font-size:12px;border-radius:7px;margin-left:4px}
+.flowbar{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--soft);font-weight:800;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.sh{font:800 16px "Baloo 2";margin:12px 0 4px;color:var(--mut)}
+.met{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:14px;font-weight:700;margin:3px 0}
+.met .bar{background:light-dark(#e3ece8,#21403b);height:10px}.met .bar>span{background:var(--c)}
+.dream{border-radius:12px;padding:10px 12px;background:light-dark(#fff4d6,#2c2410);margin-top:10px;font-size:15px}
+.hidden{filter:blur(7px);user-select:none;pointer-events:none}
+.mk{width:100%;border-collapse:collapse;font-size:14px}.mk td{padding:6px 4px;border-bottom:1px solid var(--line)}.mk td:nth-child(n+2){text-align:right;white-space:nowrap}
+.mk tr{cursor:pointer}.mk tr:hover td{background:var(--soft)}.mk .cat td{cursor:default;background:none;font:800 14px "Baloo 2";color:var(--mut);padding-top:10px}
+.mk small{display:block;color:var(--mut);font-size:12px}
+
+.bk{border:2px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;border-left:10px solid var(--c)}
+.bk h4{margin:0;font:800 20px/1.1 "Baloo 2"}.bk .au{color:var(--mut);font-weight:700;font-size:14px}
+.bk ul{margin:6px 0;padding-left:18px}.bk .pw{background:var(--soft);border-radius:10px;padding:8px 10px;font-size:15px}
+.badge{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:20px;background:var(--c);color:#fff;margin:2px 4px 0 0}
+#log{max-height:260px;overflow:auto;font-size:14px;margin:0;padding-left:18px}#log li{margin:3px 0}
+</style>
+<div class="side">
+<div id="onl"></div><div class="ptabs" id="ptabs"></div>
+<div class="vtabs"><button id="vSheet"></button><button id="vMk" class="off"></button><button id="vBk" class="off"></button><button id="vLog" class="off"></button></div>
+<div class="panel" id="sheet"></div>
+</div>
+</section>
+
+<style>
+#ov{position:fixed;inset:0;background:rgba(5,20,17,.6);display:none;align-items:center;justify-content:center;padding:12px;z-index:9}
+#ov.on{display:flex}
+.cardx{background:var(--card);color:var(--ink);border-radius:20px;max-width:560px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:pop .25s ease-out;border-top:12px solid var(--c)}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+.cardx .in{padding:16px 18px 18px}.cardx .kind{font-weight:800;font-size:14px;color:var(--mut)}.cardx h2{font-size:27px;margin:4px 0 10px}
+.cardx p{margin:8px 0}.cardx table{width:100%;border-collapse:collapse;font-size:15px}.cardx td{padding:4px 0;border-bottom:1px solid var(--line)}.cardx td:last-child{text-align:right;white-space:nowrap}
+.ment{border-radius:12px;padding:10px 12px;font-size:15px;margin:12px 0;background:var(--soft);border-left:6px solid var(--mc,#13594e)}
+.ment .v{display:inline-block;font:800 13px Nunito;padding:2px 8px;border-radius:20px;color:#fff;background:var(--mc,#13594e);margin-right:6px}
+.ment.good{--mc:#1f8a4c}.ment.mid{--mc:#d08a10}.ment.bad{--mc:#c8382b}
+.ment ul{margin:6px 0 0;padding-left:18px}
+.q{background:light-dark(#fdeef5,#2c1623);border-radius:12px;padding:10px 12px;font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.acts button{flex:1 1 140px}
+.amt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}.amt input{flex:1 1 140px}.amt button{min-height:38px;padding:4px 10px;font-size:14px}
+.chip{border:2px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}
+.chip>b{display:block}.chip .opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:6px}
+.chip .opts button{min-height:36px;padding:2px;font-size:12px;border-radius:8px}
+.chip .opts .I{background:#1f8a4c}.chip .opts .G{background:#c8513f}.chip .opts .A{background:#2f6fb8}.chip .opts .P{background:#7a4bb8}.chip .opts .N{background:#5a5f66}
+.chip.ok{border-color:#1f8a4c;background:light-dark(#eaf7ef,#103222)}.chip.ko{animation:no .3s;border-color:var(--coral)}
+@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.chip .why{font-size:14px;color:var(--mut);margin-top:4px}
+.spark{width:100%;height:60px;display:block}
+#toasts{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:10;width:max-content;max-width:92vw}
+.toast{background:#14332d;color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+</style>
+<div id="ov"><div class="cardx" id="cx"></div></div>
+
+<style>
+.lg{display:flex;gap:4px;background:rgba(0,0,0,.25);padding:3px;border-radius:12px}
+header .hb .lg button{min-height:36px;padding:4px 10px;background:transparent;font-size:14px}
+header .hb .lg button.on{background:var(--gold);color:#2a1d00}
+.onl{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:14px;margin-top:18px}
+.onl h3{font-size:22px;margin-bottom:6px}.onl p{margin:4px 0 0}
+.onlbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:light-dark(#fff4d6,#2c2410);border-radius:12px;padding:8px 12px;font-size:14px}
+.onlbar .ob{display:flex;gap:6px;flex-wrap:wrap}.onlbar button{min-height:34px;padding:4px 10px;font-size:13px}
+#hub .last{max-width:300px;font-size:13px;opacity:.9}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="net.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
