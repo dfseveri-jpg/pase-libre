@@ -160,7 +160,7 @@ function judgeTrade(p,s,amt,side){const m=MK[s],r=[];let v='good';
   return {v,r}}
 
 /* =============== CABECERA E IDIOMA =============== */
-const VERSION='v1.1';
+const VERSION='v1.2';
 function renderHeader(){document.documentElement.lang=LANGS[LI];const h1=document.querySelector('header h1');if(h1&&!h1.querySelector('small'))h1.insertAdjacentHTML('beforeend',' <small style="font-size:13px;opacity:.7;color:#fff">'+VERSION+'</small>');
   $('hsub').textContent=T(['Salí de la rueda, cumplí tu sueño y aprendé a manejar tus números para el futuro que viene.','Выйдите из крысиных бегов, исполните мечту и научитесь управлять деньгами для будущего.','Get out of the rat race, fulfill your dream and learn to manage your numbers for the future ahead.']);
   $('bNew').textContent=T(['Nueva partida','Новая игра','New game']);$('bEnd').textContent=T(['Terminar y ver resumen','Завершить и итоги','End and see summary']);
